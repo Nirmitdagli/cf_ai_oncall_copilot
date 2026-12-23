@@ -1,0 +1,2 @@
+# Copy to .dev.vars to require a shared key locally. Leave unset for open rooms.
+# ROOM_KEY=change-me

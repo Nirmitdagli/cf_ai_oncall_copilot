@@ -1,0 +1,8 @@
+{
+  "extends": "agents/tsconfig",
+  "compilerOptions": {
+    // Runtime types come from `wrangler types` (env.d.ts), not @cloudflare/workers-types.
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src", "env.d.ts", "vite.config.ts"]
+}
