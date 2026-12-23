@@ -612,12 +612,16 @@ function OncallRoom({ url, setUrl }: { url: UrlState; setUrl: (patch: Partial<Ur
                     const inp = (part.input ?? {}) as ApprovalInput;
                     const approvalId = part.approval.id;
                     return (
-                      <div key={i} role="group" aria-label="Approve resolve" className="space-y-2 rounded-md bg-white p-3 ring-1 ring-amber-300">
+                      <div key={i} role="group" aria-label="Approve status change" className="space-y-2 rounded-md bg-white p-3 ring-1 ring-amber-300">
                         <p className="font-medium">
-                          Mark {inp.incidentId ?? "the open incident"} as <strong>resolved</strong>?
+                          Mark {inp.incidentId ?? "the open incident"} as <strong>{inp.status ?? "changed"}</strong>?
                         </p>
-                        <p className="text-xs">Cause: {inp.cause ?? "not given"}</p>
-                        <p className="text-xs">Fix: {inp.fix ?? "not given"}</p>
+                        {inp.status === "resolved" && (
+                          <>
+                            <p className="text-xs">Cause: {inp.cause ?? "not given"}</p>
+                            <p className="text-xs">Fix: {inp.fix ?? "not given"}</p>
+                          </>
+                        )}
                         <div className="flex gap-2">
                           <button
                             type="button"

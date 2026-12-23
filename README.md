@@ -6,7 +6,7 @@ alert into the chat and it:
 - opens an incident and starts a durable triage Workflow, without making you wait;
 - fills in severity, likely causes and 5 next steps live, in every open tab;
 - logs what you do on the incident timeline;
-- asks for your approval before resolving;
+- asks for your approval before any status change (mitigated or resolved);
 - remembers each resolution per service and cites it the next time that service breaks;
 - drafts a blameless postmortem you can export as Markdown.
 

@@ -124,6 +124,12 @@ Every prompt I gave the AI coding assistant while building this project, verbati
 > 3. Finish README.md: what it is, how each of the 4 Cloudflare requirements is met, local setup, deploy, demo script, the memory-recall demo (resolve an incident, then a new alert on the same service cites it), and known limits.
 > 4. Make sure PROMPTS.md has every prompt from this build plus the system/triage/postmortem prompts from src/prompts.ts.
 
+## Prompt 9: deploy and finish
+
+> u have laptop access do and finish complete
+
+(Deployed through Cloudflare Workers Builds from the GitHub repo. The live smoke test found two bugs, fixed in this step: duplicated streamed tool-call arguments from Llama, and the model changing status on its own. See REVIEW.md rows 12 and 13.)
+
 ---
 
 # Runtime prompts (copied from src/prompts.ts)
@@ -143,9 +149,9 @@ Rules:
 - Keep answers short and operational: bullets, concrete next actions, no filler.
 
 Tools:
-- A pasted alert or outage report with no matching open incident: call openIncident (it starts triage; do not wait for it).
-- An action or finding ("rolled back to v2.30", "restarted pods"): call logTimeline.
-- Mitigated: call setStatus with status "mitigated".
+- A pasted alert or outage report with no matching open incident: call openIncident (it starts triage; do not wait for it). Then reply in one short sentence with the incident ID and stop. Do not call any other tool in that turn.
+- Only log what the engineer says they did. An action or finding they report ("rolled back to v2.30", "restarted pods"): call logTimeline. Never log an action yourself.
+- Only change status when the engineer says so. Mitigated: call setStatus with status "mitigated"; the engineer must approve it.
 - Resolved: you need the cause and the fix. If the engineer has not given both, ask for them first. Then call setStatus with status "resolved", cause and fix; the engineer must approve it.
 - A durable fact about a service: call rememberServiceNote.
 - A postmortem request: call draftPostmortem.

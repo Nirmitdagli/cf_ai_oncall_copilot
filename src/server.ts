@@ -496,6 +496,11 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
   // ── Chat ───────────────────────────────────────────────────────────────
 
   async onChatMessage(_onFinish: unknown, options?: OnChatMessageOptions) {
+    // Guardrail found in the deployed smoke test: after opening an incident, Llama
+    // sometimes logged actions nobody took and changed the status on its own. In the
+    // turn that opens an incident, only reading tools are allowed after it.
+    let openedThisTurn = false;
+    const blockedAfterOpen = { error: "Not allowed in the turn that opened the incident. Wait for the engineer." };
     const workersai = createWorkersAI({ binding: this.env.AI });
     const system = buildSystemPrompt({
       now: now(),
@@ -525,6 +530,7 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
           }),
           execute: async ({ alertText, service, title }) => {
             const incident = this.createIncident({ title, service, alertText, author: ENGINEER });
+            openedThisTurn = true;
             await this.startTriage(incident.id);
             return { incidentId: incident.id, triage: "started in background" };
           }
@@ -555,6 +561,7 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
             text: z.string().min(1).max(500)
           }),
           execute: async ({ incidentId, kind, text }) => {
+            if (openedThisTurn) return blockedAfterOpen;
             const target = this.resolveTarget(incidentId);
             if ("error" in target) return target;
             this.appendTimeline(target.id, kind, text, ENGINEER);
@@ -564,7 +571,7 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
 
         setStatus: tool({
           description:
-            "Set incident status. 'mitigated' and 'investigating' apply immediately. 'resolved' requires cause and fix and the engineer's approval.",
+            "Set incident status, only when the engineer asks. Every status change needs the engineer's approval; 'resolved' also requires cause and fix.",
           inputSchema: z.object({
             incidentId: z.string().optional(),
             status: z.enum(["investigating", "mitigated", "resolved"]),
@@ -572,9 +579,10 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
             fix: z.string().max(300).optional().describe("What fixed it (required for resolved)"),
             note: z.string().max(300).optional()
           }),
-          // Human in the loop: resolving pauses until the engineer clicks Approve in the UI.
-          needsApproval: async ({ status }) => status === "resolved",
+          // Human in the loop: every status change pauses until the engineer clicks Approve.
+          needsApproval: async () => true,
           execute: async ({ incidentId, status, cause, fix, note }) => {
+            if (openedThisTurn) return blockedAfterOpen;
             const target = this.resolveTarget(incidentId);
             if ("error" in target) return target;
             if (status === "resolved" && (!cause || !fix)) {
