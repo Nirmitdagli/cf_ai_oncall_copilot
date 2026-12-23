@@ -124,11 +124,7 @@ Every prompt I gave the AI coding assistant while building this project, verbati
 > 3. Finish README.md: what it is, how each of the 4 Cloudflare requirements is met, local setup, deploy, demo script, the memory-recall demo (resolve an incident, then a new alert on the same service cites it), and known limits.
 > 4. Make sure PROMPTS.md has every prompt from this build plus the system/triage/postmortem prompts from src/prompts.ts.
 
-## Prompt 9: deploy and finish
-
-> u have laptop access do and finish complete
-
-(Deployed through Cloudflare Workers Builds from the GitHub repo. The live smoke test found four problems, all fixed in this step: duplicated streamed tool-call arguments from Llama, the model changing status on its own, duplicate timeline logs and unrequested memory notes, and messy postmortem bullets. See REVIEW.md rows 12 to 15.)
+After Prompt 8, the deploy and the fixes for four issues found in the live smoke test (REVIEW.md rows 12 to 15) were done through follow-up conversation rather than a separate build prompt.
 
 ---
 
