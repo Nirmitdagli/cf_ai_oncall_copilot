@@ -128,7 +128,7 @@ Every prompt I gave the AI coding assistant while building this project, verbati
 
 > u have laptop access do and finish complete
 
-(Deployed through Cloudflare Workers Builds from the GitHub repo. The live smoke test found two bugs, fixed in this step: duplicated streamed tool-call arguments from Llama, and the model changing status on its own. See REVIEW.md rows 12 to 14.)
+(Deployed through Cloudflare Workers Builds from the GitHub repo. The live smoke test found two bugs, fixed in this step: duplicated streamed tool-call arguments from Llama, and the model changing status on its own. See REVIEW.md rows 12 to 15.)
 
 ---
 

@@ -218,6 +218,14 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
   private appendTimeline(id: string, kind: TimelineKind, text: string, author: string): WriteResult {
     const incident = this.getIncident(id);
     if (!incident) return { applied: false, reason: "not-found" };
+    // Llama sometimes re-logs an earlier action on a later turn: an identical
+    // engineer action or note is recorded once.
+    if (kind === "action" || kind === "note") {
+      const key = text.trim().toLowerCase();
+      if (incident.timeline.some((t) => t.kind === kind && t.text.trim().toLowerCase() === key)) {
+        return { applied: false, reason: "duplicate" };
+      }
+    }
     const entry: TimelineEntry = { at: now(), kind, text, author };
     this.putIncident({ ...incident, timeline: [...incident.timeline, entry] });
     return { applied: true };
@@ -282,9 +290,14 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
     return { applied: true };
   }
 
-  private addServiceNote(service: string, text: string) {
+  private addServiceNote(service: string, text: string): WriteResult {
+    const svc = normalizeService(service);
+    const [dup] = this.sql<{ id: number }>`
+      SELECT id FROM service_memory WHERE service = ${svc} AND kind = 'note' AND text = ${text}`;
+    if (dup) return { applied: false, reason: "duplicate" };
     this.sql`INSERT INTO service_memory (service, kind, incident_id, cause, fix, text, created_at)
-             VALUES (${normalizeService(service)}, 'note', NULL, NULL, NULL, ${text}, ${now()})`;
+             VALUES (${svc}, 'note', NULL, NULL, NULL, ${text}, ${now()})`;
+    return { applied: true };
   }
 
   /** True when a write comes from a run other than the incident's current one. */
@@ -564,8 +577,10 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
             if (openedThisTurn) return blockedAfterOpen;
             const target = this.resolveTarget(incidentId);
             if ("error" in target) return target;
-            this.appendTimeline(target.id, kind, text, ENGINEER);
-            return { incidentId: target.id, logged: text };
+            const res = this.appendTimeline(target.id, kind, text, ENGINEER);
+            return res.applied
+              ? { incidentId: target.id, logged: text }
+              : { incidentId: target.id, logged: false, reason: res.reason === "duplicate" ? "already on the timeline" : res.reason };
           }
         }),
 
@@ -596,9 +611,11 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
         rememberServiceNote: tool({
           description: "Save a durable fact about a service to long-term memory (failure modes, runbook tips, dependencies).",
           inputSchema: z.object({ service: z.string().min(1), note: z.string().min(1).max(500) }),
+          // Long-term memory shapes every future triage, so the engineer approves each write.
+          needsApproval: async () => true,
           execute: async ({ service, note }) => {
-            this.addServiceNote(service, note);
-            return { saved: true, service: normalizeService(service) };
+            const res = this.addServiceNote(service, note);
+            return { saved: res.applied, service: normalizeService(service) };
           }
         }),
 

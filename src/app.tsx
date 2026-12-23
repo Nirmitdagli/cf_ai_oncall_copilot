@@ -465,7 +465,7 @@ const SAMPLE_ALERTS = [
   }
 ];
 
-type ApprovalInput = { incidentId?: string; status?: string; cause?: string; fix?: string };
+type ApprovalInput = { incidentId?: string; status?: string; cause?: string; fix?: string; service?: string; note?: string };
 
 export default function App() {
   const [url, setUrl] = useUrlState();
@@ -612,10 +612,16 @@ function OncallRoom({ url, setUrl }: { url: UrlState; setUrl: (patch: Partial<Ur
                     const inp = (part.input ?? {}) as ApprovalInput;
                     const approvalId = part.approval.id;
                     return (
-                      <div key={i} role="group" aria-label="Approve status change" className="space-y-2 rounded-md bg-white p-3 ring-1 ring-amber-300">
-                        <p className="font-medium">
-                          Mark {inp.incidentId ?? "the open incident"} as <strong>{inp.status ?? "changed"}</strong>?
-                        </p>
+                      <div key={i} role="group" aria-label={name === "rememberServiceNote" ? "Approve memory write" : "Approve status change"} className="space-y-2 rounded-md bg-white p-3 ring-1 ring-amber-300">
+                        {name === "rememberServiceNote" ? (
+                          <p className="font-medium">
+                            Save to <strong>{inp.service ?? "service"}</strong> memory: “{inp.note}”?
+                          </p>
+                        ) : (
+                          <p className="font-medium">
+                            Mark {inp.incidentId ?? "the open incident"} as <strong>{inp.status ?? "changed"}</strong>?
+                          </p>
+                        )}
                         {inp.status === "resolved" && (
                           <>
                             <p className="text-xs">Cause: {inp.cause ?? "not given"}</p>

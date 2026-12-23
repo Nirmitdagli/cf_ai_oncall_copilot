@@ -64,6 +64,22 @@ describe("state size limits", () => {
     });
   });
 
+  it("records an identical engineer action once, and an identical service note once", async () => {
+    await runInDurableObject(await room(`dedupe-${crypto.randomUUID()}`), async (instance: OncallAgent) => {
+      const agent = instance as unknown as AgentInternals & {
+        addServiceNote(service: string, text: string): { applied: boolean };
+        getServiceMemory(service: string): Promise<unknown[]>;
+      };
+      const inc = agent.createIncident(input(1));
+      expect(agent.appendTimeline(inc.id, "action", "rolled back to v2.30.0", "test")).toEqual({ applied: true });
+      expect(agent.appendTimeline(inc.id, "action", "Rolled back to v2.30.0 ", "test")).toEqual({ applied: false, reason: "duplicate" });
+      expect(agent.state.incidents[inc.id].timeline.filter((t) => t.kind === "action")).toHaveLength(1);
+      expect(agent.addServiceNote("payments-api", "uses shared Redis").applied).toBe(true);
+      expect(agent.addServiceNote("Payments-API", "uses shared Redis").applied).toBe(false);
+      expect(await agent.getServiceMemory("payments-api")).toHaveLength(1);
+    });
+  });
+
   it("truncates very long alert text", async () => {
     await runInDurableObject(await room(`alert-${crypto.randomUUID()}`), async (instance: OncallAgent) => {
       const agent = instance as unknown as AgentInternals;

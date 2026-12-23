@@ -7,7 +7,7 @@ alert into the chat and it:
 - fills in severity, likely causes and 5 next steps live, in every open tab;
 - logs what you do on the incident timeline;
 - asks for your approval before any status change (mitigated or resolved);
-- remembers each resolution per service and cites it the next time that service breaks;
+- remembers each resolution per service (and notes you approve) and cites them the next time that service breaks;
 - drafts a blameless postmortem you can export as Markdown.
 
 How it fits together, and a hop-by-hop walkthrough of one alert: [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -98,8 +98,8 @@ This shows memory working across incidents:
 3. The `load-memory` step loads `INC-AAAA`'s resolution. In **Likely causes**, a hypothesis
    carries a **From history** badge listing `INC-AAAA`, and the chat summary ends with
    `Based on INC-AAAA.` Click the badge to jump to the old incident.
-4. Optional: type `remember that payments-api depends on the shared Redis cluster in us-east`. The
-   next triage for that service can cite it as `note-N`.
+4. Optional: type `remember that payments-api depends on the shared Redis cluster in us-east` and
+   approve the memory card. The next triage for that service can cite it as `note-N`.
 
 Only refs that were actually loaded count: if the model invents a reference, it is dropped before saving.
 
