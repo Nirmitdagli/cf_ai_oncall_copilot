@@ -3,9 +3,11 @@ import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import {
   convertToModelMessages,
   pruneMessages,
+  simulateStreamingMiddleware,
   stepCountIs,
   streamText,
   tool,
+  wrapLanguageModel,
   type UIMessage
 } from "ai";
 import { createWorkersAI } from "workers-ai-provider";
@@ -70,6 +72,19 @@ function truncate(text: string, max: number): string {
 /** Last time anything happened on an incident (used to pick which resolved ones to archive). */
 function lastActivity(incident: Incident): string {
   return incident.timeline[incident.timeline.length - 1]?.at ?? incident.createdAt;
+}
+
+/**
+ * Chat model. Llama 3.3's streamed tool-call deltas arrive duplicated on Workers AI
+ * (found in the deployed smoke test: arguments became "PagerPagerDDutyuty..." and no
+ * tool ever ran). So the model is called without streaming, which returns each tool
+ * call complete, and simulateStreamingMiddleware replays it as a stream for the UI.
+ */
+export function chatModel(workersai: ReturnType<typeof createWorkersAI>, sessionAffinity?: string) {
+  return wrapLanguageModel({
+    model: workersai(MODEL, { sessionAffinity }),
+    middleware: simulateStreamingMiddleware()
+  });
 }
 
 const LookupRefsSchema = z.array(z.string().min(1).max(40)).max(10);
@@ -490,7 +505,7 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
     });
 
     const result = streamText({
-      model: workersai(MODEL, { sessionAffinity: this.sessionAffinity }),
+      model: chatModel(workersai, this.sessionAffinity),
       system,
       // Bounded context: only the latest messages, with old tool payloads pruned.
       // Llama 3.3 fp8-fast has a 24k token window; incident facts come from tools, not history.

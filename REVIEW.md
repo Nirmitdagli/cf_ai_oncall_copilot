@@ -16,6 +16,8 @@ Findings from a senior-level review of the repo, then the fix applied. Line numb
 | 10 | Low | Types | No `any` in `src` or `test`. `Env` comes from `wrangler types` (`env.d.ts`). `ROOM_KEY` is an optional secret, which `wrangler types` can't see, so it is merged in `src/env-secrets.d.ts`. | Added `src/env-secrets.d.ts` and `.dev.vars.example`. |
 | 11 | Low | Client bundle | Vite warns that the client chunk is over 500 kB (react-markdown and the AI SDK). | Left as is; it loads once and is cached. Code-splitting the postmortem view is the next step if needed. |
 
+| 12 | High | `src/server.ts` `onChatMessage` (found in the deployed smoke test) | On Workers AI, Llama 3.3's streamed tool-call argument deltas arrived duplicated (`"PagerPagerDDutyuty..."`). The tool input was broken JSON, the parts stayed stuck in `input-streaming`, and no tool ran. Local tests missed it because they never stream from the real model. | `chatModel()` calls the model without streaming (tool calls come back complete) and wraps it in `simulateStreamingMiddleware`, so the UI still gets a stream. Regression test in `test/chat-model.test.ts` asserts no streaming request is made and the tool receives intact input. |
+
 Checked and fine: the model ID is the current Llama 3.3 fp8-fast ID; JSON mode uses `response_format: json_schema` without streaming, then zod; there are no per-keystroke model calls (the model runs only on send, inside the Workflow, and on a postmortem request); no secrets in code; SQL uses parameterized tagged templates throughout.
 
 Tests added in `test/hardening.test.ts`: archiving and restore, timeline cap, alert truncation, run-keyed chat post, `lookupMemory` validation, and `checkAccess` (bad room, unknown agent, key required, key correct). Total 15 tests.
