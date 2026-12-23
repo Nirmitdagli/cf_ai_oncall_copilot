@@ -1,6 +1,6 @@
 # Smoke test checklist
 
-**Deployed URL:** _pending: paste the `https://cf-ai-oncall-copilot.<subdomain>.workers.dev` URL printed by `npm run deploy`_
+**Deployed URL:** https://cf-ai-oncall-copilot.daglinirmit.workers.dev (Cloudflare Workers Builds from `main`; every push redeploys)
 
 Status key: ✅ verified · ⏳ pending (needs a logged-in Cloudflare account) · ❌ failed
 
@@ -28,6 +28,21 @@ Status key: ✅ verified · ⏳ pending (needs a logged-in Cloudflare account) �
 - ✅ Unit tests: incident lifecycle, resolution memory row, idempotent `applyTriageStep`, stale-run rejection, idempotent `postChatMessage`, postmortem rendering (duration, UTC timeline, placeholders, ID in title), `draftPostmortem` with model and fallback.
 - ✅ UI renders at 1280px and 390px (headless Chrome, demo data), no console errors.
 - ✅ Browsers cannot write agent state (`validateStateChange`).
+
+## Deployed run (Dec 23 2026, live URL, Chrome, two tabs on the same room)
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Sample alert opens an incident | ❌ first try: tool parts stuck in `input-streaming`; persisted input showed duplicated streamed arguments (`"PagerPagerDDutyuty..."`). Fixed by calling Llama without streaming + `simulateStreamingMiddleware` (REVIEW #12). ✅ after the fix. |
+| 2 | Model stays in its lane after opening | ❌ it logged an invented action and set `mitigated` on its own. Fixed: tools off for the rest of the turn after `openIncident`, every status change needs approval (REVIEW #13). ✅ after the fix: one `openIncident` call, then the ID. |
+| 3 | Triage fills in live (classification, causes with confidence, 5 next steps) and posts a summary | ✅ `INC-5XTR · SEV2 · latency. Top cause: ... First step: ...` |
+| 4 | Second tab on the same room updates live | ✅ incident, triage, status and postmortem appeared without reload |
+| 5 | "rolled back payments-api to v2.30.0" logs an action | ✅ (an identical re-log is now ignored, REVIEW #15) |
+| 6 | Resolve needs approval, then saves cause and fix | ✅ card showed cause and fix; status `resolved` after Approve; a model-suggested `mitigated` waited as a card and was denied |
+| 7 | "draft the postmortem" | ✅ labeled **Final**; real duration and UTC timeline; "Cause/Fix recorded at resolution" from the record; stray commas in model bullets fixed (REVIEW #14) |
+| 8 | Memory recall: second payments-api alert in the same room | ✅ hypotheses showed **From history: note-2, INC-NF9F**; summary ended `Based on note-2, INC-NF9F.` |
+| 9 | Export .md / Copy | ⏳ not clicked on the live site (it would download a file to the owner's machine); covered by unit tests and the earlier local UI check |
+| 10 | Workflow step logs | ✅ Workers Observability shows the requests; Workflow steps ran (triage results arrived step by step) |
 
 ## Deployed checks ⏳
 

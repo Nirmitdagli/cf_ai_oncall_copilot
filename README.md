@@ -10,6 +10,8 @@ alert into the chat and it:
 - remembers each resolution per service (and notes you approve) and cites them the next time that service breaks;
 - drafts a blameless postmortem you can export as Markdown.
 
+**Live demo:** https://cf-ai-oncall-copilot.daglinirmit.workers.dev/?room=demo (pick your own `?room=` name to get a clean room).
+
 How it fits together, and a hop-by-hop walkthrough of one alert: [ARCHITECTURE.md](ARCHITECTURE.md).
 The review findings and fixes: [REVIEW.md](REVIEW.md). Every prompt used to build it: [PROMPTS.md](PROMPTS.md).
 
