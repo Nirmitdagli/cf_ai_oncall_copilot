@@ -601,7 +601,7 @@ function OncallRoom({ url, setUrl }: { url: UrlState; setUrl: (patch: Partial<Ur
                         {part.text}
                       </p>
                     ) : (
-                      <div key={i} className="prose prose-sm max-w-none whitespace-pre-line">
+                      <div key={i} className="prose prose-sm max-w-none">
                         <Markdown>{part.text}</Markdown>
                       </div>
                     );

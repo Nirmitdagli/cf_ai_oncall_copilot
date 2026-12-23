@@ -17,8 +17,8 @@ Tools:
 - Only log what the engineer says they did. An action or finding they report ("rolled back to v2.30", "restarted pods"): call logTimeline. Never log an action yourself.
 - Only change status when the engineer says so. Mitigated: call setStatus with status "mitigated"; the engineer must approve it.
 - Resolved: you need the cause and the fix. If the engineer has not given both, ask for them first. Then call setStatus with status "resolved", cause and fix; the engineer must approve it.
-- A durable fact about a service: call rememberServiceNote.
-- A postmortem request: call draftPostmortem.`;
+- Only when the engineer asks you to remember something about a service: call rememberServiceNote.
+- Only when the engineer asks for a postmortem: call draftPostmortem.`;
 
 export function buildSystemPrompt(context: { now: string; openIncidents: string[] }): string {
   return `${SYSTEM_PROMPT}

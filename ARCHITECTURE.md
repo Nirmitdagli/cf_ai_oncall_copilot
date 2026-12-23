@@ -68,7 +68,7 @@ sequenceDiagram
 - **Memory is SQL, not state.** Resolutions and notes live in `service_memory`. Only the newest 5 rows for the service are loaded into triage.
 - **The Workflow is durable and replay-safe.** Step names are fixed strings. Every step that writes calls an idempotent Agent RPC: duplicates and writes from an older run (`runId` mismatch) are ignored. The chat summary is posted in its own step and keyed by the run ID, so it can't post twice.
 - **The model never writes facts directly.** Triage steps use Workers AI JSON mode with a schema, then zod validation; invalid output throws and the step retries (3 times, exponential backoff). Postmortem facts (duration, timeline, cause, fix) are rendered by code; the model writes only narrative.
-- **Humans approve every status change.** `setStatus` always uses `needsApproval`, so nothing is mitigated, resolved or written to memory until someone clicks Approve. In the turn that opens an incident, the model also can't log actions or change status (a guardrail added after the deployed smoke test showed Llama doing both on its own).
+- **Humans approve every status change.** `setStatus` always uses `needsApproval`, so nothing is mitigated, resolved or written to memory until someone clicks Approve. After it opens an incident, the model gets no more tools for the rest of that turn (`prepareStep`), so it can't log actions or change status on its own (a guardrail added after the deployed smoke test showed Llama doing both on its own).
 
 ## Walkthrough: pasting one alert
 

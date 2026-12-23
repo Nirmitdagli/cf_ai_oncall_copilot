@@ -128,7 +128,7 @@ Every prompt I gave the AI coding assistant while building this project, verbati
 
 > u have laptop access do and finish complete
 
-(Deployed through Cloudflare Workers Builds from the GitHub repo. The live smoke test found two bugs, fixed in this step: duplicated streamed tool-call arguments from Llama, and the model changing status on its own. See REVIEW.md rows 12 and 13.)
+(Deployed through Cloudflare Workers Builds from the GitHub repo. The live smoke test found two bugs, fixed in this step: duplicated streamed tool-call arguments from Llama, and the model changing status on its own. See REVIEW.md rows 12 to 14.)
 
 ---
 
@@ -153,8 +153,8 @@ Tools:
 - Only log what the engineer says they did. An action or finding they report ("rolled back to v2.30", "restarted pods"): call logTimeline. Never log an action yourself.
 - Only change status when the engineer says so. Mitigated: call setStatus with status "mitigated"; the engineer must approve it.
 - Resolved: you need the cause and the fix. If the engineer has not given both, ask for them first. Then call setStatus with status "resolved", cause and fix; the engineer must approve it.
-- A durable fact about a service: call rememberServiceNote.
-- A postmortem request: call draftPostmortem.
+- Only when the engineer asks you to remember something about a service: call rememberServiceNote.
+- Only when the engineer asks for a postmortem: call draftPostmortem.
 ```
 
 ## Triage step 2: classify (`CLASSIFY_PROMPT`)

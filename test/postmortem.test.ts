@@ -73,7 +73,7 @@ describe("draftPostmortem on the agent", () => {
             trigger: "",
             detection: "Prometheus TLS handshake alert.",
             resolution: "",
-            wentWell: ["Alert fired quickly"],
+            wentWell: ["Alert fired quickly", ",Rollback was fast"],
             wentPoorly: [],
             actionItems: [{ action: "Automate cert renewal", priority: "P1" }]
           }
@@ -84,6 +84,7 @@ describe("draftPostmortem on the agent", () => {
       expect(md).toContain(`# ${id} postmortem: Cert expiry`);
       expect(md).toContain("auth-service TLS cert expired and logins failed.");
       expect(md).toContain("- [ ] Automate cert renewal (Owner: TBD, Priority: P1)");
+      expect(md).toContain("- Rollback was fast"); // stray leading comma from the model is stripped
       expect(md).toContain(`## Trigger\n\n${UNKNOWN}`); // empty section -> placeholder
       expect(agent.state.incidents[id].postmortem).toBe(md);
       expect(agent.state.incidents[id].timeline.at(-1)?.text).toBe("Postmortem drafted (draft, incident not resolved)");

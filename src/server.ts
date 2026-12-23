@@ -343,7 +343,7 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
         incidentId,
         "ai",
         `Triage complete: ${merged.classification.severity} ${merged.classification.category}.` +
-          (top ? ` Most likely cause: ${top}.` : ""),
+          (top ? ` Most likely cause: ${top.replace(/[.\s]+$/, "")}.` : ""),
         "copilot"
       );
     } else if (!partial.done && incident.triageStatus !== "running") {
@@ -614,6 +614,12 @@ export class OncallAgent extends AIChatAgent<Env, AgentState> {
           }
         })
       },
+      // After a step that opened an incident, the model may only write text: no more
+      // tools in this turn (triage runs in the Workflow; the engineer decides the rest).
+      prepareStep: ({ steps }) =>
+        steps.some((st) => st.toolCalls.some((c) => c.toolName === "openIncident"))
+          ? { activeTools: [], toolChoice: "none" }
+          : {},
       stopWhen: stepCountIs(MAX_TOOL_STEPS),
       abortSignal: options?.abortSignal
     });

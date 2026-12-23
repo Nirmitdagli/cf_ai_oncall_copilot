@@ -96,7 +96,12 @@ export function formatDuration(minutes: number): string {
 }
 
 const orUnknown = (s: string | null | undefined) => (s && s.trim() && !/^unknown\.?$/i.test(s.trim()) ? s.trim() : UNKNOWN);
-const bullets = (items: string[]) => (items.length ? items.map((i) => `- ${i}`).join("\n") : `- ${UNKNOWN}`);
+/** Llama sometimes prefixes list items with stray commas or bullets: strip them. */
+const cleanItem = (s: string) => s.replace(/^[\s,;\-*•]+/, "").trim();
+const bullets = (items: string[]) => {
+  const clean = items.map(cleanItem).filter(Boolean);
+  return clean.length ? clean.map((i) => `- ${i}`).join("\n") : `- ${UNKNOWN}`;
+};
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 /** Render the blameless postmortem Markdown. Facts come from code; narrative from the model. */
@@ -117,7 +122,7 @@ export function renderPostmortem(f: PostmortemFacts, n: PostmortemNarrative): st
     ? [`Cause recorded at resolution: ${f.resolution.cause}`, n.rootCause.trim()].filter(Boolean).join("\n\n")
     : orUnknown(n.rootCause);
   const actions = n.actionItems.length
-    ? n.actionItems.map((a) => `- [ ] ${a.action} (Owner: TBD, Priority: ${a.priority})`).join("\n")
+    ? n.actionItems.map((a) => `- [ ] ${cleanItem(a.action)} (Owner: TBD, Priority: ${a.priority})`).join("\n")
     : `- [ ] ${UNKNOWN} (Owner: TBD, Priority: TBD)`;
 
   return `# ${f.id} postmortem: ${f.title}
